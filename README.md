@@ -1,4 +1,4 @@
-# Kannada-ASR-LLM-TTS-Web-Application
+# Kannada ASR-LLM-TTS Web Application
 
 A complete speech processing pipeline for Kannada language featuring:
 - **ASR (Automatic Speech Recognition)**: Convert Kannada speech to text using Whisper

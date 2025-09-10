@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kannada ASR-LLM-TTS System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 25px;
+            border-radius: 15px;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        .section:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.1);
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            width: 24px;
+            height: 24px;
+            fill: #667eea;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn.recording {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-label {
+            background: #28a745;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .file-label:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+
+        .textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .output {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            min-height: 100px;
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .output.kannada {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .audio-player {
+            width: 100%;
+            margin-top: 15px;
+            border-radius: 25px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #667eea;
+            font-weight: 600;
+            margin: 20px 0;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .status {
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .btn, .file-label {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>ಕನ್ನಡ ASR-LLM-TTS ವ್ಯವಸ್ಥೆ</h1>
+            <p>Kannada Speech Recognition, Language Model & Text-to-Speech System</p>
+        </div>
+
+        <!-- Audio Recording Section -->
+        <div class="section">
+            <h2>
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+                    <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+                </svg>
+                Voice Recording
+            </h2>
+            <div class="controls">
+                <button id="recordBtn" class="btn">
+                    <svg class="icon" viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: white;">
+                        <circle cx="12" cy="12" r="10"/>
+                    </svg>
+                    Start Recording
+                </button>
+                <button id="stopBtn" class="btn" disabled>
+                    <svg class="icon" viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: white;">
+                        <rect x="6" y="6" width="12" height="12"/>
+                    </svg>
+                    Stop Recording
+                </button>
+                <label for="audioFile" class="file-label">
+                    <svg class="icon" viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: white;">
+                        <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z"/>
+                    </svg>
+                    Upload Audio File
+                </label>
+                <input type="file" id="audioFile" class="file-input" accept="audio/*">
+            </div>
+            <audio id="recordedAudio" class="audio-player" controls style="display: none;"></audio>
+        </div>
+
+        <!-- Text Input Section -->
+        <div class="section">
+            <h2>
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+                </svg>
+                Text Input
+            </h2>
+            <textarea id="textInput" class="textarea" placeholder="Type your message in Kannada or English..."></textarea>
+            <div style="margin-top: 10px; padding: 10px; background: #e8f4fd; border-radius: 8px; font-size: 0.9rem; color: #2c5282;">
+                <strong>💡 Translation Examples:</strong><br>
+                • "Translate hello to Kannada"<br>
+                • "What does ನಮಸ್ಕಾರ mean?"<br>
+                • "Meaning of good morning"<br>
+                • "अनुवाद करो: How are you?"
+            </div>
+            <div class="controls" style="margin-top: 15px;">
+                <button id="processTextBtn" class="btn">
+                    <svg class="icon" viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: white;">
+                        <path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/>
+                    </svg>
+                    Generate Speech
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="section">
+            <h2>
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M19,3H5C3.9,3 3,3.9 3,5V19C3,20.1 3.9,21 5,21H19C20.1,21 21,20.1 21,19V5C21,3.9 20.1,3 19,3M19,19H5V5H19V19Z"/>
+                </svg>
+                Results
+            </h2>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                Processing your request...
+            </div>
+
+            <div id="results" style="display: none;">
+                <h3 style="margin-bottom: 10px; color: #333;">Transcribed Text:</h3>
+                <div id="transcribedText" class="output kannada"></div>
+
+                <h3 style="margin: 20px 0 10px 0; color: #333;">AI Response:</h3>
+                <div id="llmResponse" class="output kannada"></div>
+
+                <h3 style="margin: 20px 0 10px 0; color: #333;">Generated Speech:</h3>
+                <audio id="responseAudio" class="audio-player" controls></audio>
+            </div>
+
+            <div id="status"></div>
+        </div>
+    </div>
+
+    <script>
+        let mediaRecorder;
+        let audioChunks = [];
+        let isRecording = false;
+
+        const recordBtn = document.getElementById('recordBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const audioFile = document.getElementById('audioFile');
+        const recordedAudio = document.getElementById('recordedAudio');
+        const textInput = document.getElementById('textInput');
+        const processTextBtn = document.getElementById('processTextBtn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const status = document.getElementById('status');
+
+        // Initialize audio recording
+        async function initializeRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+
+                mediaRecorder.ondataavailable = (event) => {
+                    audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    recordedAudio.src = audioUrl;
+                    recordedAudio.style.display = 'block';
+                    
+                    // Process the recorded audio
+                    processAudio(audioBlob);
+                };
+
+                return true;
+            } catch (error) {
+                showStatus('Error accessing microphone: ' + error.message, 'error');
+                return false;
+            }
+        }
+
+        // Start recording
+        recordBtn.addEventListener('click', async () => {
+            if (!mediaRecorder) {
+                const initialized = await initializeRecording();
+                if (!initialized) return;
+            }
+
+            audioChunks = [];
+            mediaRecorder.start();
+            isRecording = true;
+            
+            recordBtn.disabled = true;
+            recordBtn.classList.add('recording');
+            recordBtn.innerHTML = '<div class="spinner"></div> Recording...';
+            stopBtn.disabled = false;
+            
+            showStatus('Recording started... Speak now!', 'success');
+        });
+
+        // Stop recording
+        stopBtn.addEventListener('click', () => {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
+                
+                recordBtn.disabled = false;
+                recordBtn.classList.remove('recording');
+                recordBtn.innerHTML = `
+                    <svg class="icon" viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: white;">
+                        <circle cx="12" cy="12" r="10"/>
+                    </svg>
+                    Start Recording
+                `;
+                stopBtn.disabled = true;
+                
+                showStatus('Recording stopped. Processing...', 'success');
+            }
+        });
+
+        // Handle file upload
+        audioFile.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                showStatus('Audio file selected. Processing...', 'success');
+                processAudio(file);
+            }
+        });
+
+        // Process text to speech
+        processTextBtn.addEventListener('click', () => {
+            const text = textInput.value.trim();
+            if (!text) {
+                showStatus('Please enter some text first.', 'error');
+                return;
+            }
+            
+            processTextToSpeech(text);
+        });
+
+        // Process audio function
+        async function processAudio(audioBlob) {
+            showLoading(true);
+            hideResults();
+
+            const formData = new FormData();
+            formData.append('audio', audioBlob, 'audio.wav');
+
+            try {
+                const response = await fetch('/process_audio', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    displayResults(data);
+                    showStatus('Audio processed successfully!', 'success');
+                } else {
+                    showStatus('Error: ' + data.error, 'error');
+                }
+            } catch (error) {
+                showStatus('Network error: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Process text to speech
+        async function processTextToSpeech(text) {
+            showLoading(true);
+
+            try {
+                const response = await fetch('/text_to_speech', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Display the text and play the audio
+                    document.getElementById('transcribedText').textContent = text;
+                    document.getElementById('llmResponse').textContent = text;
+                    
+                    if (data.audio_data) {
+                        const audioBlob = base64ToBlob(data.audio_data, 'audio/mp3');
+                        const audioUrl = URL.createObjectURL(audioBlob);
+                        const responseAudio = document.getElementById('responseAudio');
+                        responseAudio.src = audioUrl;
+                    }
+                    
+                    showResults();
+                    showStatus('Text converted to speech successfully!', 'success');
+                } else {
+                    showStatus('Error: ' + data.error, 'error');
+                }
+            } catch (error) {
+                showStatus('Network error: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Display results
+        function displayResults(data) {
+            document.getElementById('transcribedText').textContent = data.transcribed_text || 'No transcription available';
+            document.getElementById('llmResponse').textContent = data.llm_response || 'No response generated';
+            
+            if (data.audio_data) {
+                const audioBlob = base64ToBlob(data.audio_data, 'audio/mp3');
+                const audioUrl = URL.createObjectURL(audioBlob);
+                document.getElementById('responseAudio').src = audioUrl;
+            }
+            
+            showResults();
+        }
+
+        // Utility functions
+        function showLoading(show) {
+            loading.classList.toggle('show', show);
+        }
+
+        function showResults() {
+            results.style.display = 'block';
+        }
+
+        function hideResults() {
+            results.style.display = 'none';
+        }
+
+        function showStatus(message, type) {
+            status.innerHTML = `<div class="status ${type}">${message}</div>`;
+            setTimeout(() => {
+                status.innerHTML = '';
+            }, 5000);
+        }
+
+        function base64ToBlob(base64, mimeType) {
+            const byteCharacters = atob(base64);
+            const byteNumbers = new Array(byteCharacters.length);
+            for (let i = 0; i < byteCharacters.length; i++) {
+                byteNumbers[i] = byteCharacters.charCodeAt(i);
+            }
+            const byteArray = new Uint8Array(byteNumbers);
+            return new Blob([byteArray], { type: mimeType });
+        }
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', () => {
+            showStatus('Kannada ASR-LLM-TTS System ready!', 'success');
+        });
+    </script>
+</body>
+</html>
